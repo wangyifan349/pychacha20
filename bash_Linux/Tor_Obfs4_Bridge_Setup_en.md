@@ -1,0 +1,97 @@
+# Tor obfs4 Bridge Setup (Debian / Ubuntu)
+
+This guide configures an obfs4 bridge, not an exit relay. Use a Debian or Ubuntu release currently supported by the Tor Project repository and a public server whose TCP ports can be reached from the internet.
+
+## 1. Add the Tor Project repository
+
+Check the distribution, release codename, and architecture. The codename is used below, so the source entry follows the installed Debian or Ubuntu release instead of a hard-coded older release:
+
+```bash
+cat /etc/os-release
+uname -m
+dpkg --print-architecture
+```
+
+Install repository tools and add the Tor signing key:
+
+```bash
+sudo apt update
+sudo apt install -y apt-transport-https gpg wget
+wget -qO- https://deb.torproject.org/torproject.org/A3C4F0F979CAA22CDBA8F512EE8CBC9E886DDD89.asc | gpg --dearmor | sudo tee /usr/share/keyrings/deb.torproject.org-keyring.gpg >/dev/null
+```
+
+Write the repository entry using the system's detected codename:
+
+```bash
+. /etc/os-release
+sudo tee /etc/apt/sources.list.d/tor.sources >/dev/null <<EOF
+Types: deb deb-src
+URIs: https://deb.torproject.org/torproject.org/
+Suites: ${VERSION_CODENAME}
+Components: main
+Signed-By: /usr/share/keyrings/deb.torproject.org-keyring.gpg
+EOF
+```
+
+Install Tor and obfs4:
+
+```bash
+sudo apt update
+sudo apt install -y tor deb.torproject.org-keyring obfs4proxy
+```
+
+The Tor Project repository publishes packages for supported Debian and Ubuntu releases. If `apt update` reports that the detected codename has no Release file, that release is not available in the Tor repository yet; use the distribution's Tor packages or a supported release. Debian 10 (`buster`) and Debian 11 (`bullseye`) are obsolete and should not be configured as current suites.
+
+## 2. Configure the bridge
+
+Choose two different externally reachable TCP ports. The example uses `9999` for Tor and `8888` for obfs4. Replace the contact address and nickname with your own; the contact address is published.
+
+Back up the existing configuration, then write the bridge configuration:
+
+```bash
+sudo cp -a /etc/tor/torrc /etc/tor/torrc.bak
+sudo tee /etc/tor/torrc >/dev/null <<'EOF'
+Log notice file /var/log/tor/log
+ORPort 9999 IPv4Only
+ExtORPort auto
+BridgeRelay 1
+PublishServerDescriptor bridge
+ExitPolicy reject *:*
+ServerTransportPlugin obfs4 exec /usr/bin/obfs4proxy
+ServerTransportListenAddr obfs4 0.0.0.0:8888
+ContactInfo you@example.org
+Nickname ChooseNameHere
+AccountingMax 1000 GB
+ControlPort 127.0.0.1:9051
+CookieAuthentication 1
+EOF
+```
+
+Allow TCP ports `9999` and `8888` through the host firewall and any router/NAT. For UFW, if it is enabled:
+
+```bash
+sudo ufw allow 9999/tcp
+sudo ufw allow 8888/tcp
+```
+
+## 3. Start and check Tor
+
+```bash
+sudo systemctl enable --now tor@default
+sudo systemctl restart tor@default
+sudo systemctl status tor@default --no-pager
+sudo journalctl -u tor@default -n 50 --no-pager
+```
+
+Check the service status and logs above for successful bootstrap and port reachability. Tor's external reachability self-test can take several minutes.
+
+## 4. Read the bridge line and fingerprint
+
+Share the bridge line only with people who need to connect to your bridge:
+
+```bash
+sudo cat /var/lib/tor/pt_state/obfs4_bridgeline.txt
+sudo cat /var/lib/tor/fingerprint
+```
+
+The obfs4 bridge line contains the actual public address, obfs4 port, fingerprint, and certificate. Do not replace its certificate with the fingerprint file contents.
