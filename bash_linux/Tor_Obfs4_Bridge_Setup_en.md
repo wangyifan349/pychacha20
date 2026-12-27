@@ -24,13 +24,10 @@ Write the repository entry using the system's detected codename:
 
 ```bash
 . /etc/os-release
-sudo tee /etc/apt/sources.list.d/tor.sources >/dev/null <<EOF
-Types: deb deb-src
-URIs: https://deb.torproject.org/torproject.org/
-Suites: ${VERSION_CODENAME}
-Components: main
-Signed-By: /usr/share/keyrings/deb.torproject.org-keyring.gpg
-EOF
+sudo sh -c "cat > /etc/apt/sources.list.d/tor.list <<EOF
+deb [signed-by=/usr/share/keyrings/deb.torproject.org-keyring.gpg] https://deb.torproject.org/torproject.org ${VERSION_CODENAME} main
+deb-src [signed-by=/usr/share/keyrings/deb.torproject.org-keyring.gpg] https://deb.torproject.org/torproject.org ${VERSION_CODENAME} main
+EOF"
 ```
 
 Install Tor and obfs4:
