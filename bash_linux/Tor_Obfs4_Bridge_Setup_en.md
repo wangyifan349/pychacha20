@@ -23,11 +23,11 @@ wget -qO- https://deb.torproject.org/torproject.org/A3C4F0F979CAA22CDBA8F512EE8C
 Write the repository entry using the system's detected codename:
 
 ```bash
-. /etc/os-release
-sudo sh -c "cat > /etc/apt/sources.list.d/tor.list <<EOF
+sudo sh -c '. /etc/os-release
+cat > /etc/apt/sources.list.d/tor.list <<EOF
 deb [signed-by=/usr/share/keyrings/deb.torproject.org-keyring.gpg] https://deb.torproject.org/torproject.org ${VERSION_CODENAME} main
 deb-src [signed-by=/usr/share/keyrings/deb.torproject.org-keyring.gpg] https://deb.torproject.org/torproject.org ${VERSION_CODENAME} main
-EOF"
+EOF'
 ```
 
 Install Tor and obfs4:
