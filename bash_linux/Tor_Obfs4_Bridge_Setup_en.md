@@ -69,7 +69,7 @@ AccountingMax 5000 GBytes
 AccountingRule sum
 ContactInfo you@example.org
 Nickname ChooseNameHere
-SocksPort 0
+SocksPort 9050
 ControlPort 127.0.0.1:9051
 CookieAuthentication 1
 EOF
