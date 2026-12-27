@@ -64,12 +64,39 @@ CookieAuthentication 1
 EOF
 ```
 
-Allow TCP ports `9999` and `8888` through the host firewall and any router/NAT. For UFW, if it is enabled:
+For the bridge profile, allow TCP ports `9999` and `8888` through the host firewall and any router/NAT. For UFW, if it is enabled:
 
 ```bash
 sudo ufw allow 9999/tcp
 sudo ufw allow 8888/tcp
 ```
+
+### Restricted exit relay (alternative to the bridge)
+
+Do not combine this with `BridgeRelay 1` or the obfs4 bridge settings above. Replace `/etc/tor/torrc` with this profile to run a limited exit relay. Tor can also use it as a middle relay; an exit relay is not a Guard/entry relay. For a Guard/middle relay, keep `ExitRelay 0` and `ExitPolicy reject *:*` instead.
+
+```bash
+sudo cp -a /etc/tor/torrc /etc/tor/torrc.bak
+sudo tee /etc/tor/torrc >/dev/null <<'EOF'
+Log notice file /var/log/tor/log
+ORPort 9999 IPv4Only
+ExitRelay 1
+ExitPolicy accept *:80
+ExitPolicy accept *:443
+ExitPolicy accept *:8080
+ExitPolicy accept *:53
+ExitPolicy accept *:853
+ExitPolicy reject *:*
+AccountingMax 5000 GB
+ContactInfo you@example.org
+Nickname ChooseNameHere
+SocksPort 0
+ControlPort 127.0.0.1:9051
+CookieAuthentication 1
+EOF
+```
+
+The final `ExitPolicy reject *:*` blocks every other destination port, including 22, 25, 445, and 3389. Ports 53 and 853 allow TCP only; Tor does not carry UDP exit traffic. Open inbound TCP `9999` for this profile (not obfs4 port `8888`).
 
 ## 3. Start and check Tor
 
