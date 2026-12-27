@@ -50,44 +50,23 @@ sudo cp -a /etc/tor/torrc /etc/tor/torrc.bak
 sudo tee /etc/tor/torrc >/dev/null <<'EOF'
 Log notice file /var/log/tor/log
 ORPort 9999 IPv4Only
-ExtORPort auto
-BridgeRelay 1
-PublishServerDescriptor bridge
-ExitPolicy reject *:*
-ServerTransportPlugin obfs4 exec /usr/bin/obfs4proxy
-ServerTransportListenAddr obfs4 0.0.0.0:8888
-ContactInfo you@example.org
-Nickname ChooseNameHere
-AccountingMax 1000 GB
-ControlPort 127.0.0.1:9051
-CookieAuthentication 1
-EOF
-```
-
-For the bridge profile, allow TCP ports `9999` and `8888` through the host firewall and any router/NAT. For UFW, if it is enabled:
-
-```bash
-sudo ufw allow 9999/tcp
-sudo ufw allow 8888/tcp
-```
-
-### Restricted exit relay (alternative to the bridge)
-
-Do not combine this with `BridgeRelay 1` or the obfs4 bridge settings above. Replace `/etc/tor/torrc` with this profile to run a limited exit relay. Tor can also use it as a middle relay; an exit relay is not a Guard/entry relay. For a Guard/middle relay, keep `ExitRelay 0` and `ExitPolicy reject *:*` instead.
-
-```bash
-sudo cp -a /etc/tor/torrc /etc/tor/torrc.bak
-sudo tee /etc/tor/torrc >/dev/null <<'EOF'
-Log notice file /var/log/tor/log
-ORPort 9999 IPv4Only
 ExitRelay 1
+ExitPolicy reject *:22
+ExitPolicy reject *:25
+ExitPolicy reject *:465
+ExitPolicy reject *:587
+ExitPolicy reject *:2525
+ExitPolicy reject *:445
+ExitPolicy reject *:3389
 ExitPolicy accept *:80
-ExitPolicy accept *:443
 ExitPolicy accept *:8080
-ExitPolicy accept *:53
+ExitPolicy accept *:443
 ExitPolicy accept *:853
+ExitPolicy accept *:53
 ExitPolicy reject *:*
-AccountingMax 5000 GB
+AccountingStart month 1 00:00
+AccountingMax 5000 GBytes
+AccountingRule sum
 ContactInfo you@example.org
 Nickname ChooseNameHere
 SocksPort 0
@@ -96,7 +75,12 @@ CookieAuthentication 1
 EOF
 ```
 
-The final `ExitPolicy reject *:*` blocks every other destination port, including 22, 25, 445, and 3389. Ports 53 and 853 allow TCP only; Tor does not carry UDP exit traffic. Open inbound TCP `9999` for this profile (not obfs4 port `8888`).
+Allow TCP ports `9999` and `8888` through the host firewall and any router/NAT. For UFW, if it is enabled:
+
+```bash
+sudo ufw allow 9999/tcp
+sudo ufw allow 8888/tcp
+```
 
 ## 3. Start and check Tor
 
