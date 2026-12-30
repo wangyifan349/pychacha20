@@ -50,6 +50,11 @@ sudo cp -a /etc/tor/torrc /etc/tor/torrc.bak
 sudo tee /etc/tor/torrc >/dev/null <<'EOF'
 Log notice file /var/log/tor/log
 ORPort 9999 IPv4Only
+ExtORPort auto
+BridgeRelay 1
+PublishServerDescriptor bridge
+ServerTransportPlugin obfs4 exec /usr/bin/obfs4proxy
+ServerTransportListenAddr obfs4 0.0.0.0:8888
 ExitRelay 1
 ExitPolicy reject *:22
 ExitPolicy reject *:25
