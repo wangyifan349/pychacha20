@@ -147,11 +147,16 @@ if __name__ == "__main__":
         print("ChaCha20-Poly1305")
         print("1. Encrypt")
         print("2. Decrypt")
+        print("3. Generate 256-bit key")
         choice = input("> ").strip()
         if choice == "1":
             mode = "encrypt"
         elif choice == "2":
             mode = "decrypt"
+        elif choice == "3":
+            password = os.urandom(32).hex()
+            print(password)
+            continue
         else:
             print("Invalid mode")
             continue
